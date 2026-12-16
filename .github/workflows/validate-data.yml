@@ -41,6 +41,8 @@ jobs:
           node scripts/test-census-rank.mjs
           python3 -m unittest scripts/test_build_census_rank.py -v
           python3 scripts/validate_census_rank.py
+          python3 -m unittest scripts/test_build_census_household_rank.py -v
+          python3 scripts/validate_census_household_rank.py
           node scripts/test-earnings-grid.mjs
           node scripts/test-dynamic-reference-years.mjs
           node scripts/test-reference-audit-ui.mjs
