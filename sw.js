@@ -2,7 +2,7 @@
 // Pages and data are network-first so deploys and data updates show up immediately;
 // static assets (icons, duck art) are cache-first. Cross-origin requests (exchange
 // rates, GitHub API, ads) are never intercepted.
-const VERSION = 'sf-v1';
+const VERSION = 'sf-v2';
 const SHELL = ['./', './index.html', './privacy.html', './manifest.webmanifest',
   './assets/icons/icon-192.png', './assets/icons/icon-512.png'];
 
@@ -19,7 +19,7 @@ self.addEventListener('activate', event => {
 async function networkFirst(request) {
   const cache = await caches.open(VERSION);
   try {
-    const response = await fetch(request);
+    const response = await fetch(request, {cache: 'no-cache'}); // revalidate (ETag) so a deploy shows up on the next load
     if (response.ok) cache.put(request, response.clone());
     return response;
   } catch (error) {

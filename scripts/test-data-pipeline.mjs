@@ -17,7 +17,8 @@ const decision=()=>readFileSync(output,'utf8').trim();
 try{
  copy('scripts/prepare-data-pr.mjs','scripts/prepare-data-pr.mjs');
  copy('data/manifest.json','data/manifest.json');
- for(const file of ['tax-2026.json','income-us-2026.json','income-world-2024.json'])copy('data/'+file,'data/'+file);
+ const liveManifest=JSON.parse(readFileSync(new URL('data/manifest.json',base),'utf8'));
+ for(const file of new Set(['tax-2026.json','income-us-2026.json',liveManifest.world.path.replace('data/','')]))copy('data/'+file,'data/'+file);
  const tax=JSON.parse(readFileSync(join(root,'data/tax-2026.json'),'utf8'));
  mkdirSync(join(root,'candidates'),{recursive:true});
  const target=join(root,'candidates/tax-2027.json');
@@ -71,19 +72,21 @@ try{
  assert.equal(result.status,0,result.stderr||result.stdout);
  assert.equal(decision(),'auto_safe=false','Anomalous DQYDJ change must block auto-merge');
  copy('data/manifest.json','data/manifest.json');
- const prevWorld=JSON.parse(readFileSync(join(root,'data/income-world-2024.json'),'utf8'));
+ // Propose the year after whichever WID dataset is live (2024 -> 2025 became live in #66).
+ const worldLive=liveManifest.world.year,worldNext=worldLive+1;
+ const prevWorld=JSON.parse(readFileSync(join(root,liveManifest.world.path),'utf8'));
  const nextWorld=structuredClone(prevWorld);
- nextWorld.incomeYear=2025;nextWorld.source='https://wid.world/data/';
+ nextWorld.incomeYear=worldNext;nextWorld.source='https://wid.world/data/';
  nextWorld.retrieval='TEST ONLY: verified synthetic WID inflation adjustment';
  for(const record of Object.values(nextWorld.values))record.points=record.points.map(v=>Math.round(v*1.03));
- writeFileSync(join(root,'candidates/world-2025.json'),JSON.stringify(nextWorld));
- result=runKind('world',2025);
+ writeFileSync(join(root,'candidates/world-'+worldNext+'.json'),JSON.stringify(nextWorld));
+ result=runKind('world',worldNext);
  assert.equal(result.status,0,result.stderr||result.stdout);
  assert.equal(decision(),'auto_safe=true','Small official WID update should be auto-eligible');
  copy('data/manifest.json','data/manifest.json');
  nextWorld.source='https://unverified.example/data';
- writeFileSync(join(root,'candidates/world-2025.json'),JSON.stringify(nextWorld));
- result=runKind('world',2025);
+ writeFileSync(join(root,'candidates/world-'+worldNext+'.json'),JSON.stringify(nextWorld));
+ result=runKind('world',worldNext);
  assert.equal(result.status,0,result.stderr||result.stdout);
  assert.equal(decision(),'auto_safe=false','Untrusted WID source must block auto-merge');
  copy('data/manifest.json','data/manifest.json');
